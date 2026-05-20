@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Orders — Himali Top-Up Store</title>
+  <link rel="icon" href="../images/logo.webp"/>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <link rel="stylesheet" href="../css/auth.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Exo+2:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    .orders-wrap{max-width:860px;margin:0 auto;padding:84px 20px 60px}
+    .orders-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+    .orders-title{font-family:var(--font-display);font-size:22px;font-weight:900}
+    .orders-title span{color:var(--primary)}
+    .order-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px;transition:var(--transition)}
+    .order-card:hover{border-color:var(--border)}
+    .order-card-header{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--border2);flex-wrap:wrap}
+    .order-img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+    .order-info{flex:1;min-width:0}
+    .order-name{font-weight:700;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .order-variant{font-size:12px;color:var(--text3);margin-top:2px}
+    .order-price{font-size:16px;font-weight:800;color:var(--primary);white-space:nowrap}
+    .order-id-date{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+    .order-id{font-size:11px;font-weight:700;color:var(--text3);font-family:var(--font-ui)}
+    .order-date{font-size:11px;color:var(--text3)}
+    .order-card-body{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+    .order-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .order-pay-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--bg4);border:1px solid var(--border2);border-radius:20px;font-size:11px;font-weight:700;color:var(--text2);font-family:var(--font-ui)}
+    .proof-thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid var(--border2);cursor:pointer}
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.3s}
+    .modal-overlay.open{opacity:1;pointer-events:auto}
+    .modal{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-xl);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;transform:scale(0.95);transition:transform 0.3s}
+    .modal-overlay.open .modal{transform:scale(1)}
+    .modal-header{padding:18px 20px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between}
+    .modal-title{font-size:15px;font-weight:700;font-family:var(--font-ui)}
+    .modal-close{width:32px;height:32px;border-radius:8px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;transition:var(--transition)}
+    .modal-close:hover{color:var(--danger);background:var(--danger-bg)}
+    .modal-body{padding:20px}
+    .detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+    .detail-row:last-child{border-bottom:none}
+    .detail-key{font-size:13px;color:var(--text3)}
+    .detail-val{font-size:13px;color:var(--text);font-weight:600;text-align:right;max-width:60%}
+    /* Proof upload in detail */
+    .proof-upload-area{border:2px dashed var(--border2);border-radius:var(--radius);padding:18px;text-align:center;cursor:pointer;transition:var(--transition);background:var(--bg4);position:relative;margin-top:10px}
+    .proof-upload-area:hover{border-color:var(--primary)}
+    .proof-upload-area.has-file{border-color:var(--success);background:rgba(34,197,94,0.06)}
+    .proof-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .proof-img-full{max-width:100%;border-radius:10px;margin-top:12px;border:1px solid var(--border2);display:block}
+    /* Loading */
+    .loading-orders{text-align:center;padding:60px;color:var(--text3)}
+    .spinner-big{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+
+<style>
+  /* ── Global responsive fixes ── */
+  *{box-sizing:border-box}
+  @media(max-width:768px){
+    .site-header .header-nav{display:none}
+    .menu-btn{display:flex!important}
+    .footer-inner{grid-template-columns:1fr!important;gap:20px!important}
+    .footer-bottom{flex-direction:column!important;gap:4px!important;text-align:center!important}
+    .header-inner{padding:0 12px!important;gap:10px!important}
+    .header-right{gap:6px!important}
+    .btn.btn-sm{padding:6px 10px!important;font-size:12px!important}
+  }
+  @media(max-width:480px){
+    .header-inner{height:56px!important}
+    .user-name{display:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a href="../index.html" class="logo" >
+      <img src="../images/logo.webp" alt="Himali" style="width:36px;height:36px;border-radius:50%;object-fit:cover;margin-right:6px" onerror="this.style.display='none'"/>
+      <span class="logo-text">Himali <span class="logo-accent">Top-Up</span></span>
+    </a>
+    <nav class="header-nav">
+      <a href="../index.html" class="nav-link">Home</a>
+    </nav>
+    <div class="header-right">
+      <button class="btn btn-primary btn-sm" id="headerLoginBtn" onclick="openAuthModal('login')">Sign In</button>
+      <div class="user-dropdown-wrap" id="headerUserWrap" style="display:none">
+        <div class="user-pill" onclick="toggleUserDropdown()">
+          <div class="user-avatar" id="headerUserAvatar">U</div>
+          <span class="user-name" id="headerUserName">User</span>
+        </div>
+        <div class="user-dropdown" id="userDropdown">
+          <hr/>
+          <button class="logout-btn" onclick="authLogout()">🚪 Logout</button>
+        </div>
+      </div>
+      <button class="menu-btn" id="menuBtn" onclick="toggleMobileMenu()"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="../index.html">🏠 Home</a>
+  </div>
+</header>
+
+<div class="orders-wrap">
+  <div class="orders-header">
+    <h1 class="orders-title">📦 My <span>Orders</span></h1>
+    <input class="form-input" id="orderSearch" placeholder="Search by product..." oninput="renderOrders()" style="max-width:240px"/>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+    <button class="chip active" onclick="filterStatus('all',this)">All</button>
+    <button class="chip" onclick="filterStatus('pending',this)">⏳ Pending</button>
+    <button class="chip" onclick="filterStatus('processing',this)">🔄 Processing</button>
+    <button class="chip" onclick="filterStatus('completed',this)">✅ Completed</button>
+    <button class="chip" onclick="filterStatus('failed',this)">❌ Failed</button>
+  </div>
+  <div id="ordersContainer">
+    <div class="loading-orders" id="ordersLoginPrompt">
+      <div style="font-size:48px;margin-bottom:14px">🔐</div>
+      <div style="font-weight:700;color:var(--text2);margin-bottom:6px;font-size:16px">Login to view your orders</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:16px">Sign in to track all your top-up orders</div>
+      <button class="btn btn-primary" onclick="openAuthModal('login')">Sign In / Sign Up</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Order Details</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Proof image full-view -->
+<div class="modal-overlay" id="proofModal" onclick="document.getElementById('proofModal').classList.remove('open')">
+  <div style="max-width:500px;width:100%">
+    <img id="proofFullImg" src="" alt="Payment Proof" style="width:100%;border-radius:16px;border:2px solid var(--border)"/>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script type="module">
+import { auth, onAuthStateChanged, getUserOrders, uploadPaymentProof, updateOrderProof } from '../js/firebase.js';
+import '../js/auth.js';
+
+const IMGS = {
+      mlbb: '../images/K7uyned04UQtNVwvjA8mvCiiUo8rca.webp',
+      mlbb_double: '../images/zBBExaGjhOJD65MTdUsmZy5O6g5VWF.webp',
+      mlbb_elite: '../images/LDxUdkiZcHiaEyQAPyKOHu8vlK9Zc6.webp',
+      freefire: '../images/rGAYMa2KUtj7jk2sIpc753I9W2WQvk.webp',
+      pubg: '../images/AJmKEF46xULLtwelI67hddmgzpxLJv.webp',
+      pubg_growth: '../images/xI2oE6kUnR9RpgCTsjIhk2wx0VnhfY.webp',
+      pubg_prime: '../images/kDc2VWIH6Yh0z8B4oZyQXR4wXWFncW.webp',
+      wherewinds: '../images/rTTRErwYCpWaOA1Ovuptce2LYSYaOo.webp',
+      coc: '../images/z8THvcpgKn4Xh5qT2E54WdOzOO3y7t.webp',
+      roblox: '../images/F0x3sgP01TSLzuLWSl3barJCy5myq4.webp',
+      tiktok: '../images/3U4DlTZvse7ssWfDVw3by1TrIPhdCS.webp',
+      discord: '../images/pTQz0vVs33xVlOqS8JENcrsxC9zsXh.webp',
+      netflix: '../images/Ha30DW9TCso8cOqWGSdyoVBNrrsKLm.webp',
+      efootball: '../images/HQzIiKOE1Z7z9EKeRUfbzCWlcBQRav.webp',
+      capcut: '../images/jR55cEJlt4uRv1iojn02QL160hMEst.webp',
+      steam: '../images/4tUkTxwIMEp8Y6FZVtt826ymy6w87s.webp',
+      itunes: '../images/FUJ1aIL0hCPhzTkv87XuaUYllLOugj.webp',
+    };
+const getImg = o => IMGS[o.productId]||o.image||'../images/default.png';
+
+const STATUS = {
+  pending:    {label:'Pending',    cls:'status-pending'},
+  processing: {label:'Processing', cls:'status-processing'},
+  completed:  {label:'Completed',  cls:'status-completed'},
+  failed:     {label:'Failed',     cls:'status-failed'},
+};
+const PAY_ICONS = {esewa:'💚',fonepay:'🟠',bank:'🏦'};
+
+let allOrders   = [];
+let statusFilter = 'all';
+let currentUser  = null;
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  // Update header
+  if (user) {
+    document.getElementById('headerLoginBtn').style.display  = 'none';
+    document.getElementById('headerUserWrap').style.display  = 'flex';
+    document.getElementById('headerUserName').textContent = user.displayName||user.email?.split('@')[0]||'User';
+    if (user.photoURL) document.getElementById('headerUserAvatar').innerHTML=`<img src="${user.photoURL}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+    else document.getElementById('headerUserAvatar').textContent=(user.displayName||user.email||'U').charAt(0).toUpperCase();
+    // Show loading spinner
+    document.getElementById('ordersContainer').innerHTML = `
+      <div class="loading-orders">
+        <div class="spinner-big"></div>
+        <div style="margin-top:10px">Loading your orders...</div>
+      </div>`;
+    // Load with 20s timeout so it never hangs
+    try {
+      const timeout = new Promise(res => setTimeout(() => res([]), 20000));
+      allOrders = await Promise.race([getUserOrders(user.uid), timeout]);
+    } catch(e) {
+      console.warn('Orders load error:', e.message);
+      allOrders = [];
+    }
+    renderOrders();
+  } else {
+    document.getElementById('headerLoginBtn').style.display  = '';
+    document.getElementById('headerUserWrap').style.display  = 'none';
+    document.getElementById('ordersContainer').innerHTML = `
+      <div style="text-align:center;padding:60px;color:var(--text3)">
+        <div style="font-size:40px;margin-bottom:14px">🔐</div>
+        <div style="font-weight:700;color:var(--text2);margin-bottom:6px;font-size:16px">Login to view your orders</div>
+        <button class="btn btn-primary btn-sm" onclick="openAuthModal('login')" style="margin-top:10px">Sign In</button>
+      </div>`;
+  }
+});
+
+window.filterStatus = function(s, btn) {
+  statusFilter = s;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  renderOrders();
+};
+
+window.renderOrders = function() {
+  const query = (document.getElementById('orderSearch')?.value||'').toLowerCase();
+  let orders = [...allOrders];
+  if (statusFilter !== 'all') orders = orders.filter(o=>o.status===statusFilter);
+  if (query) orders = orders.filter(o=>
+    (o.orderId||o.id||'').toLowerCase().includes(query)||
+    (o.productName||'').toLowerCase().includes(query)||
+    (o.variantName||'').toLowerCase().includes(query)
+  );
+  const container = document.getElementById('ordersContainer');
+  if (!container) return;
+  if (orders.length === 0) {
+    container.innerHTML = `<div style="text-align:center;padding:60px;color:var(--text3)">
+      <div style="font-size:48px;margin-bottom:14px">📦</div>
+      <div style="font-weight:700;color:var(--text2);margin-bottom:6px">No orders found</div>
+      <a href="../index.html" class="btn btn-primary btn-sm" style="margin-top:10px">Browse Products →</a>
+    </div>`;
+    return;
+  }
+  container.innerHTML = orders.map(o => {
+    const st   = STATUS[o.status]||STATUS.pending;
+    const date = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('en-NP') : (o.date ? new Date(o.date).toLocaleString('en-NP') : '—');
+    const proofThumb = o.paymentProofURL
+      ? `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer" onclick="viewProof('${o.paymentProofURL}')">
+           <img style="width:44px;height:44px;border-radius:8px;object-fit:cover;border:2px solid var(--success);transition:transform 0.2s"
+             src="${o.paymentProofURL}" alt="Proof"
+             onmouseover="this.style.transform='scale(1.1)'"
+             onmouseout="this.style.transform='scale(1)'"
+             onerror="this.outerHTML='<span style=\'font-size:18px\'>❌</span>'"
+           />
+           <span style="font-size:9px;color:var(--success);font-weight:700">✓ Proof</span>
+         </div>`
+      : o.paymentMethod === 'balance'
+        ? `<span style="font-size:11px;color:var(--success);font-weight:700">💰 Balance</span>`
+        : `<span style="font-size:11px;color:var(--warning)">⚠️ No proof</span>`;
+    return `
+      <div class="order-card">
+        <div class="order-card-header">
+          <img class="order-img" src="${getImg(o)}" onerror="this.src='../images/default.png'" alt=""/>
+          <div class="order-info">
+            <div class="order-name">${o.productName||'—'}</div>
+            <div class="order-variant">${o.variantName||'—'}</div>
+          </div>
+          <div class="order-price">Rs.${(o.price||0).toLocaleString()}</div>
+          <div class="order-id-date">
+            <span class="order-id">${o.orderId||o.id||'—'}</span>
+            <span class="order-date">${date}</span>
+          </div>
+        </div>
+        <div class="order-card-body">
+          <div class="order-meta">
+            <span class="status ${st.cls}">${st.label}</span>
+            <span class="order-pay-badge">${PAY_ICONS[o.paymentMethod]||'💳'} ${(o.paymentMethod||'—').toUpperCase()}</span>
+            ${proofThumb}
+            
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline btn-sm" onclick="viewOrderDetail('${o.id}')">View Details</button>
+            ${!o.paymentProofURL?`<button class="btn btn-primary btn-sm" onclick="openUploadProof('${o.id}')">📸 Upload Proof</button>`:''}
+          </div>
+        </div>
+        ${o.note?`<div style="padding:10px 18px;background:rgba(34,197,94,0.08);border-top:1px solid var(--border2);font-size:13px;color:var(--success)">📝 ${o.note}</div>`:''}
+      </div>`;
+  }).join('');
+};
+
+window.viewProof = function(url) {
+  document.getElementById('proofFullImg').src = url;
+  document.getElementById('proofModal').classList.add('open');
+};
+
+window.viewOrderDetail = function(firestoreId) {
+  const o = allOrders.find(x=>x.id===firestoreId);
+  if (!o) return;
+  const st   = STATUS[o.status]||STATUS.pending;
+  const date = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('en-NP') : '—';
+  const acct = Object.entries(o.accountData||{}).filter(([,v])=>v)
+    .map(([k,v])=>`<div class="detail-row"><span class="detail-key" style="text-transform:capitalize">${k.replace(/([A-Z])/g,' $1')}</span><span class="detail-val">${v}</span></div>`).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-row"><span class="detail-key">Order ID</span><span class="detail-val" style="color:var(--primary);font-family:var(--font-ui)">${o.orderId||o.id}</span></div>
+    <div class="detail-row"><span class="detail-key">Product</span><span class="detail-val">${o.productName}</span></div>
+    <div class="detail-row"><span class="detail-key">Package</span><span class="detail-val">${o.variantName}</span></div>
+    <div class="detail-row"><span class="detail-key">Amount</span><span class="detail-val" style="color:var(--primary)">Rs.${(o.price||0).toLocaleString()}</span></div>
+    <div class="detail-row"><span class="detail-key">Payment</span><span class="detail-val">${(o.paymentMethod||'—').toUpperCase()}</span></div>
+    <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val"><span class="status ${st.cls}">${st.label}</span></span></div>
+    
+    <div class="detail-row"><span class="detail-key">Date</span><span class="detail-val">${date}</span></div>
+    ${o.note?`<div class="detail-row"><span class="detail-key">Admin Note</span><span class="detail-val" style="color:var(--success)">${o.note}</span></div>`:''}
+    ${acct?`<div style="margin-top:8px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Account Details</div>${acct}`:''}
+    ${o.paymentProofURL
+      ? `<div style="margin-top:14px">
+           <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📸 Payment Proof</div>
+           <img src="${o.paymentProofURL}" alt="Proof"
+             style="width:100%;max-height:240px;object-fit:contain;border-radius:12px;border:2px solid var(--success);cursor:zoom-in;background:var(--bg4)"
+             onclick="viewProof('${o.paymentProofURL}')"
+             onerror="this.outerHTML='<div style=\'color:var(--danger);font-size:12px;padding:10px;text-align:center\'>❌ Could not load image — <a href=\'${o.paymentProofURL}\' target=\'_blank\' style=\'color:var(--primary)\'>Open directly</a></div>'"
+           />
+           <div style="display:flex;justify-content:space-between;margin-top:8px">
+             <span style="font-size:11px;color:var(--success);font-weight:700">✅ Proof uploaded</span>
+             <a href="${o.paymentProofURL}" target="_blank" style="font-size:11px;color:var(--primary);font-weight:700">🔗 Open full →</a>
+           </div>
+         </div>`
+      : o.paymentMethod === 'balance'
+        ? `<div style="margin-top:10px;padding:12px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;text-align:center;font-size:13px;color:var(--success)">💰 Paid via Store Balance — No proof required</div>`
+        : `<div style="margin-top:14px">
+             <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📸 Payment Proof</div>
+             <div style="padding:14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;text-align:center">
+               <div style="font-size:13px;color:var(--warning);margin-bottom:10px">⚠️ No payment proof uploaded yet</div>
+               <button class="btn btn-primary btn-sm" onclick="openUploadProof('${o.id}');closeModal()">📸 Upload Screenshot</button>
+             </div>
+           </div>`
+    }
+    <div style="margin-top:16px;padding:12px 14px;background:rgba(249,115,22,0.07);border:1px solid var(--border);border-radius:10px;font-size:12px;color:var(--text2)">
+      Need help? Contact us on <a href="https://wa.me/977XXXXXXXXX" style="color:var(--primary);font-weight:700">WhatsApp</a> with your Order ID.
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+};
+
+window.openUploadProof = function(firestoreId) {
+  // Show a quick upload modal
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay open';
+  overlay.style.zIndex = '3000';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <span class="modal-title">📸 Upload Payment Proof</span>
+        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Upload a screenshot of your payment for Order <strong style="color:var(--primary)">${firestoreId}</strong></p>
+        <div class="proof-upload-area" id="quickUploadArea">
+          <input type="file" accept="image/*" onchange="handleQuickUpload(this,'${firestoreId}')"/>
+          <div class="proof-upload-icon">📤</div>
+          <div class="proof-upload-text">Tap to select screenshot</div>
+          <div class="proof-upload-sub">JPG, PNG, WEBP</div>
+          <img id="quickPreview" src="" alt="" style="max-width:100%;max-height:140px;border-radius:8px;margin-top:10px;display:none"/>
+        </div>
+        <div id="quickUploadStatus" style="font-size:13px;color:var(--text3);text-align:center"></div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+};
+
+window.handleQuickUpload = async function(input, firestoreId) {
+  const file = input.files[0];
+  if (!file) return;
+  const area    = document.getElementById('quickUploadArea');
+  const status  = document.getElementById('quickUploadStatus');
+  const preview = document.getElementById('quickPreview');
+  area.classList.add('has-file');
+  if (file.type.startsWith('image/')) {
+    const r = new FileReader(); r.onload=e=>{preview.src=e.target.result;preview.style.display='block';}; r.readAsDataURL(file);
+  }
+  status.textContent = 'Uploading...';
+  status.style.color = 'var(--accent)';
+  try {
+    const url = await uploadPaymentProof(file, firestoreId + '-' + Date.now());
+    await updateOrderProof(firestoreId, url);
+    // Update local
+    const idx = allOrders.findIndex(o=>o.id===firestoreId);
+    if (idx>-1) allOrders[idx].paymentProofURL = url;
+    status.textContent = '✅ Proof uploaded successfully!';
+    status.style.color = 'var(--success)';
+    setTimeout(()=>{document.querySelector('.modal-overlay[style*="3000"]')?.remove();renderOrders();},1500);
+  } catch(e) {
+    status.textContent = 'Upload failed: ' + e.message;
+    status.style.color = 'var(--danger)';
+  }
+};
+
+window.closeModal = ()=>document.getElementById('detailModal').classList.remove('open');
+</script>
+
+
+
+<script>
+  let _esTaps=0,_esTimer=null;
+  function handleEsewaTap(){_esTaps++;clearTimeout(_esTimer);_esTimer=setTimeout(()=>{_esTaps=0;},2000);if(_esTaps>=5){_esTaps=0;window.location.href='admin.html';}}
+</script>
+</body>
+</html>

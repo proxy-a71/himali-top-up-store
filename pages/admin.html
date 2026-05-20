@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin — Himali Top-Up Store</title>
+  <link rel="icon" href="../images/logo.webp"/>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <link rel="stylesheet" href="../css/admin.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Exo+2:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box}
+    /* ── Responsive admin fixes ── */
+    @media(max-width:768px){
+      .admin-sidebar{transform:translateX(-100%);transition:transform 0.3s;z-index:200}
+      .admin-sidebar.open{transform:translateX(0)}
+      .admin-main{margin-left:0!important}
+      .admin-topbar{position:sticky;top:0;z-index:100}
+      .sidebar-toggle{display:flex!important}
+      .sidebar-overlay{display:block}
+      .stats-grid{grid-template-columns:1fr 1fr!important;gap:10px!important}
+      .admin-content{padding:14px!important}
+      .data-table{font-size:12px}
+      .data-table th,.data-table td{padding:10px 8px!important}
+      .filter-bar{flex-wrap:wrap;gap:8px}
+      .filter-bar .form-input{width:100%!important;max-width:100%!important}
+      .section-head{flex-wrap:wrap;gap:8px}
+      .card{padding:12px!important}
+    }
+    @media(max-width:480px){
+      .stats-grid{grid-template-columns:1fr 1fr!important}
+      .stat-card{padding:14px!important}
+      .stat-card-value{font-size:20px!important}
+      .admin-login-card{padding:28px 20px!important}
+    }
+    /* Sidebar overlay for mobile */
+    .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:199;display:none}
+    .sidebar-overlay.show{display:block}
+    /* Sidebar toggle button */
+    .sidebar-toggle{display:none;align-items:center;justify-content:center;width:36px;height:36px;background:var(--bg4);border:1px solid var(--border2);border-radius:8px;cursor:pointer;margin-right:8px}
+    .sidebar-toggle span{display:block;width:16px;height:2px;background:var(--text2);margin:3px auto;border-radius:2px}
+    /* Balance panel */
+    .user-search-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+    .user-search-bar .form-input{flex:1;min-width:200px}
+    .user-row{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);margin-bottom:8px;flex-wrap:wrap;gap:10px;transition:var(--transition)}
+    .user-row:hover{border-color:var(--border)}
+    .user-avatar-sm{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-dark));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+    .user-info{flex:1;min-width:120px}
+    .user-name-text{font-size:13px;font-weight:700;color:var(--text)}
+    .user-email-text{font-size:11px;color:var(--text3)}
+    .user-balance-val{font-size:14px;font-weight:800;color:var(--success);white-space:nowrap}
+    .add-bal-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .add-bal-form .form-input{width:110px;padding:8px 12px!important}
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity 0.3s}
+    .modal-overlay.open{opacity:1;pointer-events:auto}
+    .modal{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-xl);width:100%;max-width:500px;max-height:90vh;overflow-y:auto;transform:scale(0.95);transition:transform 0.3s}
+    .modal-overlay.open .modal{transform:scale(1)}
+    .modal-header{padding:16px 20px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between}
+    .modal-title{font-size:15px;font-weight:700;font-family:var(--font-ui)}
+    .modal-close{width:30px;height:30px;border-radius:8px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px}
+    .modal-close:hover{color:var(--danger);background:var(--danger-bg)}
+    .modal-body{padding:20px}
+    .detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+    .detail-row:last-child{border-bottom:none}
+    .detail-key{font-size:13px;color:var(--text3)}
+    .detail-val{font-size:13px;color:var(--text);font-weight:600;text-align:right;max-width:60%;word-break:break-all}
+    /* Proof image */
+    .proof-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.3s}
+    .proof-modal-overlay.open{opacity:1;pointer-events:auto}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="admin-login-wrap" id="loginScreen">
+  <div class="admin-login-card">
+    <div class="admin-login-logo">
+      <img src="../images/logo.webp" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-bottom:10px" onerror="this.style.display='none'"/>
+      <div class="admin-login-title">Admin Panel</div>
+      <div class="admin-login-sub">Himali Top-Up Store</div>
+    </div>
+    <div class="login-error" id="loginError">Invalid credentials</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="adminUser" placeholder="admin" autocomplete="username"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="adminPass" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="doLogin()">Sign In →</button>
+    <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--text3)">Default: admin / himali2025</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="admin-wrap" id="adminDash">
+
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-sidebar-logo">
+      <img src="../images/logo.webp" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'"/>
+      <div><div class="text">Himali Top-Up</div><div class="sub">Admin Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Overview</div>
+      <div class="sidebar-link active" onclick="showPanel('dashboard',this)"><span class="icon">📊</span>Dashboard</div>
+      <div class="sidebar-section-label">Orders</div>
+      <div class="sidebar-link" onclick="showPanel('orders',this)"><span class="icon">📦</span>All Orders<span class="badge-count" id="pendingBadge">0</span></div>
+      <div class="sidebar-link" onclick="showPanel('pending',this)"><span class="icon">⏳</span>Pending</div>
+      <div class="sidebar-link" onclick="showPanel('completed',this)"><span class="icon">✅</span>Completed</div>
+      <div class="sidebar-section-label">Users</div>
+      <div class="sidebar-link" onclick="showPanel('balance',this)"><span class="icon">💰</span>Add Balance</div>
+      <div class="sidebar-link" onclick="showPanel('users',this)"><span class="icon">👥</span>All Users</div>
+      <div class="sidebar-section-label">Store</div>
+      <div class="sidebar-link" onclick="showPanel('products',this)"><span class="icon">🎮</span>Products</div>
+      <div class="sidebar-section-label">Settings</div>
+      <div class="sidebar-link" onclick="showPanel('settings',this)"><span class="icon">⚙️</span>Settings</div>
+      <div class="sidebar-link" onclick="showPanel('credentials',this)"><span class="icon">🔑</span>Credentials</div>
+    </nav>
+    <div class="admin-sidebar-footer">
+      <button class="admin-logout-btn" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="admin-main" id="adminMain">
+    <div class="admin-topbar">
+      <div class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()"><span></span><span></span><span></span></div>
+      <span class="admin-topbar-title" id="topbarTitle">Dashboard</span>
+      <div class="admin-topbar-right">
+        <span style="font-size:11px;color:var(--text3);display:none" id="adminTime" class="d-sm-block"></span>
+        <div class="admin-user"><div class="admin-avatar">A</div><span id="adminUsername">admin</span></div>
+        <a href="../index.html" target="_blank" class="btn btn-outline btn-sm" style="white-space:nowrap">🏠 Store</a>
+      </div>
+    </div>
+
+    <div class="admin-content">
+
+      <!-- DASHBOARD -->
+      <div class="admin-panel active" id="panel-dashboard">
+        <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px">
+          <div class="stat-card"><div class="stat-card-icon" style="background:rgba(249,115,22,0.15)">📦</div><div class="stat-card-label">Total Orders</div><div class="stat-card-value" id="stat-total">—</div></div>
+          <div class="stat-card"><div class="stat-card-icon" style="background:rgba(34,197,94,0.15)">💰</div><div class="stat-card-label">Revenue</div><div class="stat-card-value" id="stat-revenue" style="font-size:18px">—</div></div>
+          <div class="stat-card"><div class="stat-card-icon" style="background:rgba(245,158,11,0.15)">⏳</div><div class="stat-card-label">Pending</div><div class="stat-card-value" id="stat-pending">—</div></div>
+          <div class="stat-card"><div class="stat-card-icon" style="background:rgba(6,182,212,0.15)">👥</div><div class="stat-card-label">Users</div><div class="stat-card-value" id="stat-users">—</div></div>
+        </div>
+        <div class="admin-section">
+          <div class="section-head"><h2>Recent Orders</h2><button class="btn btn-outline btn-sm" onclick="showPanel('orders',document.querySelector('[onclick*=orders]'))">View All →</button></div>
+          <div class="card" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Method</th><th>Proof</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="recentOrdersBody"><tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text3)">Loading...</td></tr></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- ALL ORDERS -->
+      <div class="admin-panel" id="panel-orders">
+        <div class="admin-section">
+          <div class="section-head"><h2>All Orders</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-outline btn-sm" onclick="exportOrders()">📥 CSV</button>
+              <button class="btn btn-danger btn-sm" onclick="clearView()">🗑 Clear</button>
+            </div>
+          </div>
+          <div class="filter-bar" style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <input class="form-input" id="orderFilterInput" placeholder="Search orders..." oninput="renderAdminOrders()" style="max-width:220px"/>
+            <select class="form-input" id="orderStatusFilter" onchange="renderAdminOrders()" style="max-width:150px">
+              <option value="">All Status</option><option>pending</option><option>processing</option><option>completed</option><option>failed</option>
+            </select>
+            <select class="form-input" id="orderPayFilter" onchange="renderAdminOrders()" style="max-width:150px">
+              <option value="">All Payments</option><option value="esewa">eSewa</option><option value="fonepay">FonePay</option><option value="bank">Bank</option><option value="balance">Balance</option>
+            </select>
+          </div>
+          <div class="card" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Package</th><th>Amount</th><th>Status</th><th>Method</th><th>Proof</th><th>Date</th><th>Actions</th></tr></thead><tbody id="allOrdersBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- PENDING -->
+      <div class="admin-panel" id="panel-pending">
+        <div class="admin-section">
+          <div class="section-head"><h2>⏳ Pending Orders</h2></div>
+          <div class="card" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Method</th><th>Proof</th><th>Date</th><th>Actions</th></tr></thead><tbody id="pendingOrdersBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- COMPLETED -->
+      <div class="admin-panel" id="panel-completed">
+        <div class="admin-section">
+          <div class="section-head"><h2>✅ Completed Orders</h2></div>
+          <div class="card" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Method</th><th>Date</th><th>Note</th></tr></thead><tbody id="completedOrdersBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- ADD BALANCE -->
+      <div class="admin-panel" id="panel-balance">
+        <div class="admin-section">
+          <div class="section-head"><h2>💰 Add Balance to User</h2></div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="user-search-bar">
+              <input class="form-input" id="balSearchInput" placeholder="Search by name or email..." oninput="searchUsers()"/>
+              <button class="btn btn-primary btn-sm" onclick="searchUsers()">🔍 Search</button>
+            </div>
+            <div id="userListForBalance">
+              <div style="text-align:center;padding:30px;color:var(--text3);font-size:13px">Search for a user to add balance</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL USERS -->
+      <div class="admin-panel" id="panel-users">
+        <div class="admin-section">
+          <div class="section-head"><h2>👥 All Users</h2><span class="badge badge-cyan" id="userCount">0 users</span></div>
+          <div class="filter-bar" style="display:flex;gap:10px;margin-bottom:14px">
+            <input class="form-input" id="userFilterInput" placeholder="Search users..." oninput="renderUsersPanel()" style="max-width:260px"/>
+          </div>
+          <div class="card" style="overflow-x:auto"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Balance</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="allUsersBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div class="admin-panel" id="panel-products">
+        <div class="admin-section">
+          <div class="section-head"><h2>🎮 Products</h2><span class="badge badge-cyan" id="productCount">0</span></div>
+          <div id="productsAdminGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="admin-panel" id="panel-settings">
+        <div class="admin-section">
+          <div class="section-head"><h2>⚙️ Store Settings</h2></div>
+          <div class="card" style="max-width:500px">
+            <div class="form-group"><label class="form-label">Store Name</label><input class="form-input" id="settStoreName" value="Himali Top-Up Store"/></div>
+            <div class="form-group"><label class="form-label">eSewa Number</label><input class="form-input" id="settEsewa" placeholder="98XXXXXXXX"/></div>
+            <div class="form-group"><label class="form-label">FonePay ID</label><input class="form-input" id="settFonepay" placeholder="98XXXXXXXX or N/A"/></div>
+            <div class="form-group"><label class="form-label">Bank Account No.</label><input class="form-input" id="settBank" placeholder="01-XXXXXXXX or N/A"/></div>
+            <div class="form-group"><label class="form-label">Facebook URL</label><input class="form-input" id="settFacebook" placeholder="https://facebook.com/..."/></div>
+            <div class="form-group"><label class="form-label">WhatsApp</label><input class="form-input" id="settWhatsapp" placeholder="+977 98XXXXXXXX"/></div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREDENTIALS -->
+      <div class="admin-panel" id="panel-credentials">
+        <div class="admin-section">
+          <div class="section-head"><h2>🔑 Admin Credentials</h2></div>
+          <div class="card" style="max-width:440px">
+            <div style="padding:10px 14px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25);border-radius:10px;font-size:13px;color:var(--gold);margin-bottom:16px">⚠️ Default: admin / himali2025</div>
+            <div class="form-group"><label class="form-label">Current Password</label><input class="form-input" id="currPass" type="password" placeholder="Current password"/></div>
+            <div class="form-group"><label class="form-label">New Username</label><input class="form-input" id="newUser" placeholder="New username"/></div>
+            <div class="form-group"><label class="form-label">New Password</label><input class="form-input" id="newPass" type="password" placeholder="Min 6 chars"/></div>
+            <div class="form-group"><label class="form-label">Confirm</label><input class="form-input" id="confirmPass" type="password" placeholder="Repeat password"/></div>
+            <button class="btn btn-primary" onclick="changeCredentials()">🔑 Update</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Order Details</span><button class="modal-close" onclick="closeOrderModal()">✕</button></div>
+    <div class="modal-body" id="orderModalBody"></div>
+  </div>
+</div>
+
+<!-- Proof full-view -->
+<div class="proof-modal-overlay" id="proofModal" onclick="this.classList.remove('open')">
+  <img id="proofFullImg" src="" alt="Proof" style="max-width:500px;width:100%;border-radius:14px;border:2px solid var(--border)"/>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script type="module">
+import {
+  db, getAllOrders, getAllUsers, updateOrderStatus,
+  addUserBalance, updateUserProfile, deleteUserFromFirestore,
+  doc, updateDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where
+} from '../js/firebase.js';
+
+/* ── Admin local auth ─────────────────────── */
+const DC = {user:'admin',pass:'himali2025'};
+function getCreds(){return JSON.parse(localStorage.getItem('himali_admin_creds')||JSON.stringify(DC));}
+
+window.doLogin = function(){
+  const u=document.getElementById('adminUser').value.trim();
+  const p=document.getElementById('adminPass').value;
+  const c=getCreds();
+  const err=document.getElementById('loginError');
+  if(u===c.user&&p===c.pass){
+    sessionStorage.setItem('himali_admin','1');
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('adminDash').classList.add('visible');
+    document.getElementById('adminUsername').textContent=u;
+    err.classList.remove('show');
+    initDashboard();
+  } else {
+    err.classList.add('show');
+    document.getElementById('adminPass').value='';
+  }
+};
+window.doLogout=()=>{sessionStorage.removeItem('himali_admin');location.reload();};
+window.changeCredentials=function(){
+  const curr=document.getElementById('currPass').value;
+  const newU=document.getElementById('newUser').value.trim();
+  const newP=document.getElementById('newPass').value;
+  const conf=document.getElementById('confirmPass').value;
+  const c=getCreds();
+  if(curr!==c.pass){showToast('Current password incorrect!','error');return;}
+  if(!newU){showToast('Username required','error');return;}
+  if(newP.length<6){showToast('Password min 6 chars','error');return;}
+  if(newP!==conf){showToast('Passwords mismatch','error');return;}
+  localStorage.setItem('himali_admin_creds',JSON.stringify({user:newU,pass:newP}));
+  document.getElementById('adminUsername').textContent=newU;
+  ['currPass','newUser','newPass','confirmPass'].forEach(id=>document.getElementById(id).value='');
+  showToast('✅ Credentials updated!','success');
+};
+
+/* ── Data ─────────────────────────────────── */
+let allOrders=[], allUsers=[];
+
+async function loadAll(){
+  [allOrders, allUsers] = await Promise.all([getAllOrders(), getAllUsers()]);
+}
+
+const SM={pending:{l:'Pending',c:'status-pending'},processing:{l:'Processing',c:'status-processing'},completed:{l:'Completed',c:'status-completed'},failed:{l:'Failed',c:'status-failed'}};
+
+function proofCell(o){
+  if (o.paymentProofURL) {
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+      <img src="${o.paymentProofURL}"
+        style="width:44px;height:44px;border-radius:8px;object-fit:cover;cursor:pointer;border:2px solid var(--success);transition:transform 0.2s"
+        onclick="viewProof('${o.paymentProofURL}')"
+        onmouseover="this.style.transform='scale(1.15)'"
+        onmouseout="this.style.transform='scale(1)'"
+        title="Click to view full proof"
+        onerror="this.outerHTML='<span style=\'font-size:10px;color:var(--danger)\'>❌ Load failed</span>'"/>
+      <span style="font-size:9px;color:var(--success);font-weight:700">✓ Proof</span>
+    </div>`;
+  }
+  if (o.paymentMethod === 'balance') {
+    return `<span style="font-size:11px;color:var(--success);font-weight:700">💰 Bal.</span>`;
+  }
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+    <span style="font-size:16px">⚠️</span>
+    <span style="font-size:9px;color:var(--warning);font-weight:700">No proof</span>
+  </div>`;
+}
+
+function statusSel(o){
+  return `<select style="background:var(--bg4);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-size:11px;padding:4px 6px;cursor:pointer;max-width:110px" onchange="changeStatus('${o.id}',this.value)">
+    ${['pending','processing','completed','failed'].map(s=>`<option value="${s}"${o.status===s?' selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+  </select>`;
+}
+
+function orderRow(o, type='full'){
+  const st=SM[o.status]||SM.pending;
+  const date=o.createdAt?.toDate?o.createdAt.toDate().toLocaleDateString('en-NP'):'—';
+  const oid=o.orderId||o.id||'—';
+  const cust=o.userName||o.userEmail||'—';
+  if(type==='full') return `<tr>
+    <td style="font-family:var(--font-ui);font-size:11px;color:var(--primary);white-space:nowrap">${oid}</td>
+    <td style="font-size:12px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cust}</td>
+    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.productName||'—'}</td>
+    <td style="font-size:11px;color:var(--text3);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.variantName||'—'}</td>
+    <td style="font-weight:700;white-space:nowrap">Rs.${(o.price||0).toLocaleString()}</td>
+    <td><span class="status ${st.c}" style="white-space:nowrap">${st.l}</span></td>
+    <td style="font-size:12px;white-space:nowrap">${(o.paymentMethod||'—').toUpperCase()}</td>
+    <td>${proofCell(o)}</td>
+    <td style="font-size:11px;color:var(--text3);white-space:nowrap">${date}</td>
+    <td><div style="display:flex;gap:4px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" style="padding:5px 8px;font-size:11px;white-space:nowrap" onclick="viewFullInfo('${o.id}')">📋 Full Info</button>
+      <button class="btn btn-outline btn-sm" style="padding:5px 8px" onclick="viewOrderAdmin('${o.id}')">✏️</button>
+      ${statusSel(o)}
+      <button class="btn btn-danger btn-sm" style="padding:5px 8px" onclick="deleteOrder('${o.id}')">🗑</button>
+    </div></td>
+  </tr>`;
+  if(type==='pending') return `<tr>
+    <td style="font-family:var(--font-ui);font-size:11px;color:var(--primary);white-space:nowrap">${oid}</td>
+    <td style="font-size:12px">${cust}</td>
+    <td>${o.productName||'—'}<br><span style="font-size:11px;color:var(--text3)">${o.variantName||''}</span></td>
+    <td style="font-weight:700">Rs.${(o.price||0).toLocaleString()}</td>
+    <td style="font-size:12px">${(o.paymentMethod||'—').toUpperCase()}</td>
+    <td>${proofCell(o)}</td>
+    <td style="font-size:11px;color:var(--text3)">${date}</td>
+    <td><div style="display:flex;gap:4px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" style="padding:5px 9px;font-size:11px;white-space:nowrap" onclick="viewFullInfo('${o.id}')">📋 Full Info</button>
+      <button class="btn btn-success btn-sm" style="padding:5px 8px" onclick="changeStatus('${o.id}','completed')">✅</button>
+      <button class="btn btn-outline btn-sm" style="padding:5px 8px" onclick="changeStatus('${o.id}','processing')">🔄</button>
+    </div></td>
+  </tr>`;
+  return `<tr>
+    <td style="font-family:var(--font-ui);font-size:11px;color:var(--primary)">${oid}</td>
+    <td style="font-size:12px">${cust}</td>
+    <td>${o.productName||'—'}</td>
+    <td style="font-weight:700;color:var(--success)">Rs.${(o.price||0).toLocaleString()}</td>
+    <td style="font-size:12px">${(o.paymentMethod||'—').toUpperCase()}</td>
+    <td style="font-size:11px;color:var(--text3)">${date}</td>
+    <td style="font-size:12px;color:var(--success)">${o.note||'—'}</td>
+  </tr>`;
+}
+
+/* ── Panel nav ────────────────────────────── */
+window.showPanel=function(name,el){
+  document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById('panel-'+name)?.classList.add('active');
+  if(el) el.classList.add('active');
+  const titles={dashboard:'Dashboard',orders:'All Orders',pending:'Pending Orders',completed:'Completed Orders',balance:'Add Balance',users:'All Users',products:'Products',settings:'Settings',credentials:'Credentials'};
+  document.getElementById('topbarTitle').textContent=titles[name]||name;
+  if(name==='dashboard') refreshDashboard();
+  else if(name==='orders') renderAdminOrders();
+  else if(name==='pending') renderPendingOrders();
+  else if(name==='completed') renderCompletedOrders();
+  else if(name==='balance') { loadUsers(); }
+  else if(name==='users') renderUsersPanel();
+  else if(name==='products') renderProductsPanel();
+  // Close sidebar on mobile after nav
+  if(window.innerWidth<=768) closeSidebar();
+};
+
+/* ── Dashboard ────────────────────────────── */
+function refreshDashboard(){
+  const completed=allOrders.filter(o=>o.status==='completed');
+  const pending=allOrders.filter(o=>o.status==='pending');
+  const revenue=completed.reduce((s,o)=>s+(o.price||0),0);
+  document.getElementById('stat-total').textContent=allOrders.length;
+  document.getElementById('stat-revenue').textContent='Rs.'+revenue.toLocaleString();
+  document.getElementById('stat-pending').textContent=pending.length;
+  document.getElementById('stat-users').textContent=allUsers.length;
+  document.getElementById('pendingBadge').textContent=pending.length;
+  const tbody=document.getElementById('recentOrdersBody');
+  const recent=allOrders.slice(0,10);
+  tbody.innerHTML=recent.length?recent.map(o=>orderRow(o,'full')).join('')
+    :`<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">No orders yet</td></tr>`;
+}
+
+window.renderAdminOrders=function(){
+  const q=(document.getElementById('orderFilterInput')?.value||'').toLowerCase();
+  const sf=document.getElementById('orderStatusFilter')?.value||'';
+  const pf=document.getElementById('orderPayFilter')?.value||'';
+  let orders=[...allOrders];
+  if(sf) orders=orders.filter(o=>o.status===sf);
+  if(pf) orders=orders.filter(o=>o.paymentMethod===pf);
+  if(q) orders=orders.filter(o=>(o.orderId||o.id||'').toLowerCase().includes(q)||(o.productName||'').toLowerCase().includes(q)||(o.userName||o.userEmail||'').toLowerCase().includes(q));
+  document.getElementById('allOrdersBody').innerHTML=orders.length?orders.map(o=>orderRow(o,'full')).join('')
+    :`<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:30px">No orders found</td></tr>`;
+};
+
+function renderPendingOrders(){
+  const rows=allOrders.filter(o=>o.status==='pending');
+  document.getElementById('pendingOrdersBody').innerHTML=rows.length?rows.map(o=>orderRow(o,'pending')).join('')
+    :`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:40px">No pending orders 🎉</td></tr>`;
+}
+function renderCompletedOrders(){
+  const rows=allOrders.filter(o=>o.status==='completed');
+  document.getElementById('completedOrdersBody').innerHTML=rows.length?rows.map(o=>orderRow(o,'completed')).join('')
+    :`<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:40px">No completed orders yet</td></tr>`;
+}
+
+/* ── Balance panel ────────────────────────── */
+let allUsersLoaded=false;
+async function loadUsers(){
+  if(!allUsersLoaded){ allUsers=await getAllUsers(); allUsersLoaded=true; }
+  renderBalanceList(allUsers);
+}
+
+window.searchUsers=function(){
+  const q=(document.getElementById('balSearchInput')?.value||'').toLowerCase().trim();
+  if(!q){ renderBalanceList(allUsers); return; }
+  const filtered=allUsers.filter(u=>(u.displayName||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q));
+  renderBalanceList(filtered);
+};
+
+function renderBalanceList(users){
+  const container=document.getElementById('userListForBalance');
+  if(!container) return;
+  if(!users.length){
+    container.innerHTML=`<div style="text-align:center;padding:30px;color:var(--text3);font-size:13px">No users found</div>`;
+    return;
+  }
+  container.innerHTML=users.map(u=>{
+    const bal=u.balance||0;
+    const init=(u.displayName||u.email||'?').charAt(0).toUpperCase();
+    return `<div class="user-row">
+      <div class="user-avatar-sm">${init}</div>
+      <div class="user-info">
+        <div class="user-name-text">${u.displayName||'—'}</div>
+        <div class="user-email-text">${u.email||'—'}</div>
+      </div>
+      <div class="user-balance-val">Rs.${bal.toLocaleString()}</div>
+      <div class="add-bal-form">
+        <input class="form-input" id="bal_${u.uid}" type="number" min="1" placeholder="Amount" style="width:110px"/>
+        <button class="btn btn-success btn-sm" onclick="doAddBalance('${u.uid}','${u.displayName||u.email}')">+ Add</button>
+        <button class="btn btn-danger btn-sm" onclick="doDeductBalance('${u.uid}','${u.displayName||u.email}')">- Deduct</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.doAddBalance=async function(uid,name){
+  const input=document.getElementById('bal_'+uid);
+  const amt=parseFloat(input?.value);
+  if(!amt||amt<=0){showToast('Enter a valid amount','error');return;}
+  try{
+    await addUserBalance(uid,amt);
+    const idx=allUsers.findIndex(u=>u.uid===uid);
+    if(idx>-1) allUsers[idx].balance=(allUsers[idx].balance||0)+amt;
+    showToast(`✅ Rs.${amt} added to ${name}`,'success');
+    input.value='';
+    renderBalanceList(allUsers);
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+window.doDeductBalance=async function(uid,name){
+  const input=document.getElementById('bal_'+uid);
+  const amt=parseFloat(input?.value);
+  if(!amt||amt<=0){showToast('Enter a valid amount','error');return;}
+  const user=allUsers.find(u=>u.uid===uid);
+  if(user&&(user.balance||0)<amt){showToast('User has insufficient balance','error');return;}
+  try{
+    await addUserBalance(uid,-amt);
+    const idx=allUsers.findIndex(u=>u.uid===uid);
+    if(idx>-1) allUsers[idx].balance=Math.max(0,(allUsers[idx].balance||0)-amt);
+    showToast(`✅ Rs.${amt} deducted from ${name}`,'success');
+    input.value='';
+    renderBalanceList(allUsers);
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+/* ── Users panel ──────────────────────────── */
+window.renderUsersPanel=function(){
+  const q=(document.getElementById('userFilterInput')?.value||'').toLowerCase();
+  let users=[...allUsers];
+  if(q) users=users.filter(u=>(u.displayName||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q));
+  document.getElementById('userCount').textContent=users.length+' users';
+  document.getElementById('allUsersBody').innerHTML=users.length?users.map(u=>`<tr>
+    <td style="font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.displayName||'—'}</td>
+    <td style="font-size:12px;word-break:break-all;max-width:160px">${u.email||'—'}</td>
+    <td style="font-size:12px">${u.phone||'—'}</td>
+    <td style="font-weight:700;color:var(--success);white-space:nowrap">Rs.${(u.balance||0).toLocaleString()}</td>
+    <td style="font-size:11px;color:var(--text3);white-space:nowrap">${u.createdAt?.toDate?u.createdAt.toDate().toLocaleDateString('en-NP'):'—'}</td>
+    <td>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" style="padding:5px 8px" onclick="quickAddBal('${u.uid||u.id}','${(u.displayName||u.email||'').replace(/'/g,"\'")}')">💰</button>
+        <button class="btn btn-primary btn-sm" style="padding:5px 8px" onclick="openEditUser('${u.uid||u.id}')">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" style="padding:5px 8px" onclick="confirmDeleteUser('${u.uid||u.id}','${(u.displayName||u.email||'User').replace(/'/g,"\'")}')">🗑 Del</button>
+      </div>
+    </td>
+  </tr>`).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:30px">No users found</td></tr>`;
+};
+
+window.quickAddBal=function(uid,name){
+  showPanel('balance',document.querySelector('[onclick*=balance]'));
+  setTimeout(()=>{
+    const inp=document.getElementById('balSearchInput');
+    if(inp){inp.value=name;searchUsers();}
+  },100);
+};
+
+/* ── Products panel ───────────────────────── */
+function renderProductsPanel(){
+  const all=[...PRODUCTS,...GIFT_CARDS];
+  document.getElementById('productCount').textContent=all.length+' products';
+  document.getElementById('productsAdminGrid').innerHTML=all.map(p=>{
+    const minP=Math.min(...p.variants.map(v=>v.price));
+    return `<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:14px">
+      <div style="font-size:10px;font-weight:700;color:var(--primary);font-family:var(--font-ui);text-transform:uppercase;margin-bottom:5px">${p.category}</div>
+      <div style="font-weight:700;font-size:13px;margin-bottom:3px;color:var(--text)">${p.shortName||p.name}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:7px">${p.brand} · ${p.variants.length} variants</div>
+      <div style="font-size:13px;font-weight:700;color:var(--primary)">from Rs.${minP.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Order actions ────────────────────────── */
+window.changeStatus=async function(firestoreId,status){
+  try{
+    await updateOrderStatus(firestoreId,status);
+    const idx=allOrders.findIndex(o=>o.id===firestoreId);
+    if(idx>-1) allOrders[idx].status=status;
+    document.getElementById('pendingBadge').textContent=allOrders.filter(o=>o.status==='pending').length;
+    refreshDashboard();renderAdminOrders();renderPendingOrders();
+    showToast(`Marked as ${status}`,'success');
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+window.deleteOrder=async function(firestoreId){
+  if(!confirm('Delete this order?')) return;
+  try{
+    await deleteDoc(doc(db,'orders',firestoreId));
+    allOrders=allOrders.filter(o=>o.id!==firestoreId);
+    refreshDashboard();renderAdminOrders();
+    showToast('Deleted','success');
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+window.clearView=function(){
+  if(!confirm('Clear view? (Does not delete from Firestore)')) return;
+  allOrders=[];refreshDashboard();renderAdminOrders();showToast('View cleared','success');
+};
+
+window.viewOrderAdmin=function(firestoreId){
+  const o=allOrders.find(x=>x.id===firestoreId);
+  if(!o) return;
+  const st=SM[o.status]||SM.pending;
+  const date=o.createdAt?.toDate?o.createdAt.toDate().toLocaleString('en-NP'):'—';
+  const acct=Object.entries(o.accountData||{}).filter(([,v])=>v)
+    .map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border2);font-size:13px"><span style="color:var(--text3);text-transform:capitalize">${k.replace(/([A-Z])/g,' $1')}</span><span style="color:var(--text);font-weight:600">${v}</span></div>`).join('');
+  document.getElementById('orderModalBody').innerHTML=`
+    ${[['Order ID',`<span style="color:var(--primary);font-family:var(--font-ui)">${o.orderId||o.id}</span>`],
+       ['Customer',o.userName||o.userEmail||'—'],['Product',o.productName||'—'],
+       ['Package',o.variantName||'—'],['Price',`<strong style="color:var(--primary)">Rs.${(o.price||0).toLocaleString()}</strong>`],
+       ['Payment',(o.paymentMethod||'—').toUpperCase()],['Status',`<span class="status ${st.c}">${st.l}</span>`],
+       ['Date',date]].map(([k,v])=>`<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val">${v}</span></div>`).join('')}
+    ${acct?`<div style="margin-top:10px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Account Data</div>${acct}`:''}
+    ${o.paymentProofURL?`<div style="margin-top:14px"><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Payment Proof</div><img src="${o.paymentProofURL}" onclick="viewProof('${o.paymentProofURL}')" style="max-width:100%;border-radius:10px;border:1px solid var(--border2);cursor:pointer"/></div>`
+      :`<div style="margin-top:10px;font-size:13px;color:var(--warning)">⚠️ ${o.paymentMethod==='balance'?'Paid via balance':'No proof uploaded'}</div>`}
+    <div style="margin-top:14px"><label class="form-label">Admin Note</label>
+      <input class="form-input" id="orderNoteInput" placeholder="e.g. Delivered" value="${o.note||''}"/>
+      <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="saveOrderNote('${o.id}')">Save Note</button></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-success btn-sm" onclick="changeStatus('${o.id}','completed');closeOrderModal()">✅ Complete</button>
+      <button class="btn btn-outline btn-sm" onclick="changeStatus('${o.id}','processing');closeOrderModal()">🔄 Processing</button>
+      <button class="btn btn-danger btn-sm" onclick="changeStatus('${o.id}','failed');closeOrderModal()">❌ Failed</button>
+    </div>`;
+  document.getElementById('orderModal').classList.add('open');
+};
+
+
+/* ── Full Order Info Modal ─────────────────── */
+window.viewFullInfo = function(firestoreId) {
+  const o = allOrders.find(x => x.id === firestoreId);
+  if (!o) { showToast('Order not found','error'); return; }
+
+  const st   = SM[o.status] || SM.pending;
+  const date = o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('en-NP') : '—';
+  const oid  = o.orderId || o.id || '—';
+
+  // Account data rows
+  const acctRows = Object.entries(o.accountData || {}).filter(([,v]) => v)
+    .map(([k,v]) => `
+      <div style="display:flex;justify-content:space-between;padding:9px 12px;background:var(--bg4);border-radius:8px;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--text3);text-transform:capitalize;font-weight:600">${k.replace(/([A-Z])/g,' $1')}</span>
+        <span style="font-size:12px;color:var(--text);font-weight:700;text-align:right;max-width:60%;word-break:break-all">${v}</span>
+      </div>`).join('');
+
+  // Proof section
+  const proofSection = o.paymentProofURL
+    ? `<div style="margin-top:4px">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">📸 Payment Proof</div>
+        <div style="position:relative;display:inline-block;width:100%">
+          <img src="${o.paymentProofURL}"
+            alt="Payment Proof"
+            style="width:100%;max-height:280px;object-fit:contain;border-radius:12px;border:2px solid var(--success);cursor:zoom-in;background:var(--bg4)"
+            onclick="viewProof('${o.paymentProofURL}')"
+            onerror="this.outerHTML='<div style=\'padding:20px;text-align:center;color:var(--danger);background:var(--danger-bg);border-radius:12px;font-size:13px\'>❌ Could not load proof image</div>'"
+          />
+          <a href="${o.paymentProofURL}" target="_blank"
+            style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.7);color:#fff;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none">
+            🔗 Open Full
+          </a>
+        </div>
+        <div style="font-size:11px;color:var(--success);text-align:center;margin-top:6px">✅ Payment proof uploaded</div>
+      </div>`
+    : o.paymentMethod === 'balance'
+      ? `<div style="padding:16px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:12px;text-align:center">
+          <div style="font-size:24px;margin-bottom:6px">💰</div>
+          <div style="font-size:13px;color:var(--success);font-weight:700">Paid via Store Balance</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:3px">No proof required</div>
+        </div>`
+      : `<div style="padding:16px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:12px;text-align:center">
+          <div style="font-size:24px;margin-bottom:6px">⚠️</div>
+          <div style="font-size:13px;color:var(--warning);font-weight:700">No payment proof uploaded</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:3px">Contact customer to request screenshot</div>
+        </div>`;
+
+  // Payment method badge
+  const pmColors = { esewa:'#60BB46', fonepay:'#F47920', bank:'#3b82f6', balance:'#22c55e' };
+  const pmColor  = pmColors[o.paymentMethod] || 'var(--text3)';
+
+  document.getElementById('orderModalBody').innerHTML = `
+    <!-- Order header -->
+    <div style="background:linear-gradient(135deg,var(--bg4),var(--bg3));border:1px solid var(--border2);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-ui);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">Order ID</div>
+          <div style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary)">${oid}</div>
+        </div>
+        <span class="status ${st.c}" style="font-size:12px;padding:6px 14px">${st.l}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="font-size:12px">
+          <span style="color:var(--text3)">Date: </span>
+          <span style="color:var(--text);font-weight:600">${date}</span>
+        </div>
+        <div style="font-size:12px">
+          <span style="color:var(--text3)">Method: </span>
+          <span style="font-weight:700;color:${pmColor}">${(o.paymentMethod||'—').toUpperCase()}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer info -->
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">👤 Customer</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="padding:10px 12px;background:var(--bg4);border-radius:8px">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Name</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">${o.userName||'—'}</div>
+        </div>
+        <div style="padding:10px 12px;background:var(--bg4);border-radius:8px">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Email</div>
+          <div style="font-size:12px;font-weight:600;color:var(--text);word-break:break-all">${o.userEmail||'—'}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product info -->
+    <div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">🎮 Product</div>
+      <div style="padding:14px;background:var(--bg4);border-radius:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--text)">${o.productName||'—'}</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:2px">${o.variantName||'—'}</div>
+        </div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--primary)">Rs.${(o.price||0).toLocaleString()}</div>
+      </div>
+    </div>
+
+    <!-- Account data -->
+    ${acctRows ? `<div style="margin-bottom:14px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">🔑 Account Details</div>
+      ${acctRows}
+    </div>` : ''}
+
+    <!-- Proof image -->
+    <div style="margin-bottom:16px">${proofSection}</div>
+
+    <!-- Note -->
+    <div style="margin-bottom:14px">
+      <label class="form-label">📝 Admin Note</label>
+      <input class="form-input" id="orderNoteInput" placeholder="e.g. Delivered successfully" value="${o.note||''}"/>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="saveOrderNote('${o.id}')">Save Note</button>
+    </div>
+
+    <!-- Quick actions -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border2)">
+      <button class="btn btn-success btn-sm" style="flex:1;min-width:100px" onclick="changeStatus('${o.id}','completed');closeOrderModal()">✅ Complete</button>
+      <button class="btn btn-outline btn-sm"  style="flex:1;min-width:100px" onclick="changeStatus('${o.id}','processing');closeOrderModal()">🔄 Processing</button>
+      <button class="btn btn-danger btn-sm"   style="flex:1;min-width:100px" onclick="changeStatus('${o.id}','failed');closeOrderModal()">❌ Failed</button>
+    </div>
+  `;
+
+  document.getElementById('orderModal').classList.add('open');
+};
+
+window.saveOrderNote=async function(firestoreId){
+  const note=document.getElementById('orderNoteInput')?.value.trim()||'';
+  try{
+    await updateDoc(doc(db,'orders',firestoreId),{note,updatedAt:serverTimestamp()});
+    const idx=allOrders.findIndex(o=>o.id===firestoreId);
+    if(idx>-1) allOrders[idx].note=note;
+    showToast('Note saved!','success');
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+window.closeOrderModal=()=>document.getElementById('orderModal').classList.remove('open');
+window.viewProof=url=>{document.getElementById('proofFullImg').src=url;document.getElementById('proofModal').classList.add('open');};
+
+/* ── Export ───────────────────────────────── */
+window.exportOrders=function(){
+  if(!allOrders.length){showToast('No orders to export!','error');return;}
+  const headers=['Order ID','Customer','Email','Product','Package','Price','Status','Payment','Date'];
+  const rows=allOrders.map(o=>[o.orderId||o.id,`"${o.userName||''}"`,o.userEmail||'',`"${o.productName||''}"`,`"${o.variantName||''}"`,o.price||0,o.status||'',o.paymentMethod||'',o.createdAt?.toDate?o.createdAt.toDate().toLocaleString():''  ]);
+  const csv=[headers,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`himali-orders-${Date.now()}.csv`;a.click();
+  showToast('Exported!','success');
+};
+
+/* ── Settings ─────────────────────────────── */
+window.saveSettings=function(){
+  const s={storeName:document.getElementById('settStoreName').value,esewa:document.getElementById('settEsewa').value,fonepay:document.getElementById('settFonepay').value,bank:document.getElementById('settBank').value,facebook:document.getElementById('settFacebook').value,whatsapp:document.getElementById('settWhatsapp').value};
+  localStorage.setItem('himali_settings',JSON.stringify(s));showToast('✅ Settings saved!','success');
+};
+function loadSettings(){
+  const s=JSON.parse(localStorage.getItem('himali_settings')||'{}');
+  ['StoreName','Esewa','Fonepay','Bank','Facebook','Whatsapp'].forEach(k=>{const el=document.getElementById('sett'+k);if(el&&s[k.toLowerCase()]) el.value=s[k.toLowerCase()];});
+}
+
+/* ── Sidebar mobile ───────────────────────── */
+window.toggleSidebar=function(){
+  document.getElementById('adminSidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+};
+window.closeSidebar=function(){
+  document.getElementById('adminSidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+};
+
+
+/* ── Edit User ────────────────────────────── */
+window.openEditUser = function(uid) {
+  const user = allUsers.find(u => (u.uid||u.id) === uid);
+  if (!user) { showToast('User not found','error'); return; }
+
+  document.getElementById('orderModalBody').innerHTML = `
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Editing User</div>
+      <div style="font-size:14px;font-weight:700;color:var(--primary)">${user.email||'—'}</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Display Name</label>
+      <input class="form-input" id="editUserName" value="${user.displayName||''}" placeholder="Username"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Phone Number</label>
+      <input class="form-input" id="editUserPhone" value="${user.phone||''}" placeholder="+977 98XXXXXXXX"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Store Balance (Rs.)</label>
+      <input class="form-input" id="editUserBalance" type="number" min="0" value="${user.balance||0}"/>
+    </div>
+    <div id="editUserMsg" style="font-size:13px;margin-bottom:10px;text-align:center"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveEditUser('${uid}')">💾 Save Changes</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeOrderModal()">Cancel</button>
+    </div>
+  `;
+  document.getElementById('orderModal').classList.add('open');
+};
+
+window.saveEditUser = async function(uid) {
+  const name    = document.getElementById('editUserName')?.value.trim();
+  const phone   = document.getElementById('editUserPhone')?.value.trim();
+  const balance = parseFloat(document.getElementById('editUserBalance')?.value) || 0;
+  const msg     = document.getElementById('editUserMsg');
+
+  if (!name) { msg.style.color='var(--danger)'; msg.textContent='Name cannot be empty'; return; }
+  msg.style.color='var(--accent)'; msg.textContent='Saving...';
+
+  try {
+    await updateUserProfile(uid, { displayName: name, phone, balance });
+    // Update local cache
+    const idx = allUsers.findIndex(u => (u.uid||u.id) === uid);
+    if (idx > -1) allUsers[idx] = { ...allUsers[idx], displayName: name, phone, balance };
+
+    msg.style.color='var(--success)'; msg.textContent='✅ User updated!';
+    setTimeout(() => { closeOrderModal(); renderUsersPanel(); }, 800);
+    showToast(`✅ ${name} updated`, 'success');
+  } catch(e) {
+    msg.style.color='var(--danger)'; msg.textContent='Error: '+e.message;
+  }
+};
+
+/* ── Delete User ──────────────────────────── */
+window.confirmDeleteUser = function(uid, name) {
+  document.getElementById('orderModalBody').innerHTML = `
+    <div style="text-align:center;padding:10px 0">
+      <div style="font-size:48px;margin-bottom:14px">⚠️</div>
+      <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px">Delete User?</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:6px">
+        <strong style="color:var(--primary)">${name}</strong>
+      </div>
+      <div style="font-size:12px;color:var(--danger);background:var(--danger-bg);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px 14px;margin:14px 0;text-align:left;line-height:1.6">
+        ⚠️ This removes the user from our <strong>Firestore database</strong>.<br/>
+        Their Firebase Authentication account remains active.<br/>
+        To fully delete their login, go to Firebase Console → Authentication.
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <button class="btn btn-danger" onclick="doDeleteUser('${uid}','${name.replace(/'/g,"\'")}')">🗑 Delete from DB</button>
+        <button class="btn btn-outline" onclick="closeOrderModal()">Cancel</button>
+      </div>
+    </div>`;
+  document.getElementById('orderModal').classList.add('open');
+};
+
+window.doDeleteUser = async function(uid, name) {
+  try {
+    await deleteUserFromFirestore(uid);
+    allUsers = allUsers.filter(u => (u.uid||u.id) !== uid);
+    closeOrderModal();
+    renderUsersPanel();
+    // Also refresh balance panel if open
+    if (document.getElementById('panel-balance')?.classList.contains('active')) {
+      renderBalanceList(allUsers);
+    }
+    showToast(`✅ ${name} removed from database`, 'success');
+    // Refresh stats
+    document.getElementById('stat-users').textContent = allUsers.length;
+  } catch(e) {
+    showToast('Error: '+e.message, 'error');
+  }
+};
+
+/* ── Clock ────────────────────────────────── */
+function updateClock(){const el=document.getElementById('adminTime');if(el){el.style.display='';el.textContent=new Date().toLocaleTimeString('en-NP');}}
+
+/* ── Init ─────────────────────────────────── */
+async function initDashboard(){
+  await loadAll();
+  refreshDashboard();renderProductsPanel();loadSettings();
+  updateClock();setInterval(updateClock,1000);
+  // Show sidebar toggle on all sizes
+  document.getElementById('sidebarToggle').style.display='flex';
+}
+
+if(sessionStorage.getItem('himali_admin')==='1'){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('adminDash').classList.add('visible');
+  document.getElementById('adminUsername').textContent=getCreds().user;
+  initDashboard();
+}
+</script>
+</body>
+</html>

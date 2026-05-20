@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Checkout — Himali Top-Up Store</title>
+  <link rel="icon" href="../images/logo.webp"/>
+  <link rel="stylesheet" href="../css/main.css"/>
+  <link rel="stylesheet" href="../css/auth.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Exo+2:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box}
+    .checkout-wrap{max-width:640px;margin:0 auto;padding:80px 16px 60px}
+    .checkout-title{font-family:var(--font-display);font-size:20px;font-weight:900;color:var(--text);margin-bottom:20px}
+    .checkout-title span{color:var(--primary)}
+    .order-summary-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:18px;margin-bottom:14px}
+    .order-summary-row{display:flex;align-items:center;gap:12px}
+    .order-summary-img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+    .order-summary-name{font-weight:700;font-size:14px;color:var(--text);margin-bottom:2px}
+    .order-summary-variant{font-size:12px;color:var(--text3)}
+    .order-summary-price{font-size:20px;font-weight:800;color:var(--primary);margin-left:auto;white-space:nowrap}
+    /* Payment methods — 4 options including balance */
+    .payment-methods{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+    .pay-method{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg4);border:2px solid var(--border2);border-radius:var(--radius);cursor:pointer;transition:var(--transition)}
+    .pay-method:hover{border-color:var(--border)}
+    .pay-method.selected{border-color:var(--primary);background:rgba(249,115,22,0.07)}
+    .pay-method.balance-method{border-color:rgba(34,197,94,0.3)}
+    .pay-method.balance-method.selected{border-color:var(--success);background:rgba(34,197,94,0.07)}
+    .pay-method-icon{font-size:24px;flex-shrink:0}
+    .pay-method-name{font-weight:700;font-size:13px;font-family:var(--font-ui);color:var(--text)}
+    .pay-method-sub{font-size:11px;color:var(--text3);margin-top:1px}
+    .balance-badge{margin-left:auto;padding:3px 8px;background:rgba(34,197,94,0.15);color:var(--success);border-radius:100px;font-size:11px;font-weight:700;white-space:nowrap}
+    .insufficient{color:var(--danger)!important;background:rgba(239,68,68,0.1)!important}
+    /* QR */
+    .qr-section{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:20px;margin-bottom:14px;text-align:center;display:none}
+    .qr-section.show{display:block}
+    .qr-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;font-family:var(--font-ui)}
+    .qr-img-wrap{display:inline-block;padding:10px;background:#fff;border-radius:12px;margin-bottom:10px}
+    .qr-img{width:150px;height:150px;display:block;border-radius:4px}
+    .qr-amount{font-size:20px;font-weight:800;color:var(--primary);margin:6px 0 4px}
+    .qr-number-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:var(--bg4);border:1px solid var(--border2);border-radius:100px;font-size:13px;font-weight:700;color:var(--text);margin-top:6px;font-family:var(--font-ui)}
+    .qr-note{font-size:12px;color:var(--warning);margin-top:8px}
+    /* Balance payment info */
+    .balance-pay-info{background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.25);border-radius:var(--radius-lg);padding:20px;margin-bottom:14px;text-align:center;display:none}
+    .balance-pay-info.show{display:block}
+    .balance-pay-amount{font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--success);margin:8px 0}
+    /* Proof upload */
+    .proof-upload-area{border:2px dashed var(--border2);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:var(--transition);margin-bottom:14px;background:var(--bg4);position:relative}
+    .proof-upload-area:hover{border-color:var(--primary)}
+    .proof-upload-area.has-file{border-color:var(--success);background:rgba(34,197,94,0.06)}
+    .proof-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .proof-upload-icon{font-size:28px;margin-bottom:6px}
+    .proof-upload-text{font-size:13px;font-weight:700;color:var(--text2)}
+    .proof-upload-sub{font-size:11px;color:var(--text3);margin-top:3px}
+    .proof-preview{max-width:100%;max-height:150px;border-radius:8px;margin-top:10px;display:none;border:1px solid var(--border2)}
+    .proof-filename{font-size:12px;color:var(--success);font-weight:700;margin-top:6px;display:none}
+    /* Confirm */
+    .confirm-section{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:18px}
+    .total-final{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .total-final .label{font-size:14px;font-weight:700;color:var(--text2)}
+    .total-final .amount{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--primary)}
+    .info-note{padding:10px 14px;background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.2);border-radius:10px;font-size:12px;color:var(--accent);font-weight:600;margin-bottom:10px}
+    .warning-note{padding:10px 14px;background:rgba(249,115,22,0.08);border:1px solid var(--border);border-radius:10px;font-size:12px;color:var(--primary);font-weight:600;margin-bottom:14px}
+    /* Success */
+    .success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity 0.4s}
+    .success-overlay.show{opacity:1;pointer-events:auto}
+    .success-card{background:var(--bg3);border:1px solid var(--success);border-radius:var(--radius-xl);padding:32px 24px;text-align:center;max-width:420px;width:100%;transform:scale(0.9);transition:transform 0.4s}
+    .success-overlay.show .success-card{transform:scale(1)}
+    .success-icon{font-size:56px;margin-bottom:12px}
+    .success-title{font-family:var(--font-display);font-size:20px;color:var(--success);margin-bottom:8px}
+    .success-orderId{font-size:12px;color:var(--text3)}
+    .success-orderId strong{color:var(--primary);font-family:var(--font-ui)}
+    .success-msg{font-size:13px;color:var(--text2);margin:10px 0 20px;line-height:1.6}
+    .acct-detail-box{background:var(--bg4);border:1px solid var(--border2);border-radius:10px;padding:12px;margin:10px 0 14px;text-align:left}
+    .acct-detail-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+    .acct-detail-row:last-child{border-bottom:none}
+    .acct-detail-row .k{color:var(--text3);text-transform:capitalize}
+    .acct-detail-row .v{color:var(--text);font-weight:600}
+    @media(max-width:480px){
+      .payment-methods{grid-template-columns:1fr 1fr}
+      .checkout-wrap{padding:76px 12px 40px}
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a href="../index.html" class="logo" id="logoTapTarget" onclick="handleLogoTap(event)">
+      <img src="../images/logo.webp" alt="Himali" style="width:36px;height:36px;border-radius:50%;object-fit:cover;margin-right:6px" onerror="this.style.display='none'"/>
+      <span class="logo-text">Himali <span class="logo-accent">Top-Up</span></span>
+    </a>
+    <nav class="header-nav">
+      <a href="../index.html" class="nav-link">Home</a>
+    </nav>
+    <div class="header-right">
+      <button class="btn btn-primary btn-sm" id="headerLoginBtn" onclick="openAuthModal('login')">Sign In</button>
+      <div class="user-dropdown-wrap" id="headerUserWrap" style="display:none">
+        <div class="user-pill" onclick="toggleUserDropdown()">
+          <div class="user-avatar" id="headerUserAvatar">U</div>
+          <span class="user-name" id="headerUserName">User</span>
+        </div>
+        <div class="user-dropdown" id="userDropdown">
+          <a href="profile.html">👤 Profile</a>
+          <a href="orders.html">📦 My Orders</a>
+          <hr/>
+          <button class="logout-btn" onclick="authLogout()">🚪 Logout</button>
+        </div>
+      </div>
+      <button class="menu-btn" id="menuBtn" onclick="toggleMobileMenu()"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="../index.html">🏠 Home</a>
+  </div>
+</header>
+
+<div class="checkout-wrap">
+  <h1 class="checkout-title">🛒 <span>Checkout</span></h1>
+  <div class="login-required-banner" id="loginRequiredBanner" style="display:none">
+    <h3>🔐 Login Required</h3>
+    <p>Sign in to place an order and track it.</p>
+    <button class="btn btn-primary" onclick="openAuthModal('login')">Sign In / Sign Up</button>
+  </div>
+  <div id="checkoutContent" style="display:none"></div>
+</div>
+
+<div class="success-overlay" id="successOverlay">
+  <div class="success-card">
+    <div class="success-icon">✅</div>
+    <div class="success-title">Order Placed!</div>
+    <div class="success-orderId">Order ID: <strong id="successOrderId"></strong></div>
+    <div id="successAccountData" class="acct-detail-box"></div>
+    <div class="success-msg" id="successMsg"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <a href="orders.html" class="btn btn-success btn-sm">📦 Track Order</a>
+      <a href="../index.html" class="btn btn-outline btn-sm">← Shop More</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script type="module">
+import {
+  auth, onAuthStateChanged,
+  createOrder, uploadPaymentProof,
+  getUserProfile, deductUserBalance,
+  syncUserToFirestore
+} from '../js/firebase.js';
+import '../js/auth.js';
+
+/* ── Payment methods — each has its own QR image ── */
+const PM = [
+  { id:'balance', name:'Store Balance', icon:'💰', sub:'Instant deduction', qr:null, number:null, label:null },
+  { id:'esewa',   name:'eSewa',         icon:'💚', sub:'9848303718',         qr:'../images/qr-esewa-placeholder.png',   number:'9848303718', label:'eSewa No.' },
+  { id:'fonepay', name:'FonePay',        icon:'🟠', sub:'Scan to pay',        qr:'../images/qr-fonepay-placeholder.svg', number:'N/A',        label:'FonePay' },
+  { id:'bank',    name:'Bank Transfer',  icon:'🏦', sub:'Direct transfer',    qr:'../images/qr-bank-placeholder.svg',    number:'N/A',        label:'Account No.' },
+];
+
+const IMGS = {
+  mlbb:'../images/K7uyned04UQtNVwvjA8mvCiiUo8rca.webp',
+  mlbb_double:'../images/zBBExaGjhOJD65MTdUsmZy5O6g5VWF.webp',
+  mlbb_elite:'../images/LDxUdkiZcHiaEyQAPyKOHu8vlK9Zc6.webp',
+  freefire:'../images/rGAYMa2KUtj7jk2sIpc753I9W2WQvk.webp',
+  pubg:'../images/AJmKEF46xULLtwelI67hddmgzpxLJv.webp',
+  pubg_growth:'../images/xI2oE6kUnR9RpgCTsjIhk2wx0VnhfY.webp',
+  pubg_prime:'../images/kDc2VWIH6Yh0z8B4oZyQXR4wXWFncW.webp',
+  wherewinds:'../images/rTTRErwYCpWaOA1Ovuptce2LYSYaOo.webp',
+  coc:'../images/z8THvcpgKn4Xh5qT2E54WdOzOO3y7t.webp',
+  roblox:'../images/F0x3sgP01TSLzuLWSl3barJCy5myq4.webp',
+  tiktok:'../images/3U4DlTZvse7ssWfDVw3by1TrIPhdCS.webp',
+  discord:'../images/pTQz0vVs33xVlOqS8JENcrsxC9zsXh.webp',
+  netflix:'../images/Ha30DW9TCso8cOqWGSdyoVBNrrsKLm.webp',
+  efootball:'../images/HQzIiKOE1Z7z9EKeRUfbzCWlcBQRav.webp',
+  capcut:'../images/jR55cEJlt4uRv1iojn02QL160hMEst.webp',
+  steam:'../images/4tUkTxwIMEp8Y6FZVtt826ymy6w87s.webp',
+  itunes:'../images/FUJ1aIL0hCPhzTkv87XuaUYllLOugj.webp',
+};
+const getImg = o => IMGS[o.productId]||o.image||'../images/default.png';
+
+let selPayment  = 'esewa';
+let proofFile   = null;
+let pendingOrder = null;
+let currentUser  = null;
+let userBalance  = 0;
+
+/* ── Auth ── */
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  if (!user) {
+    document.getElementById('loginRequiredBanner').style.display = '';
+    document.getElementById('checkoutContent').style.display = 'none';
+    document.getElementById('headerLoginBtn').style.display = '';
+    document.getElementById('headerUserWrap').style.display = 'none';
+    return;
+  }
+  // Update header
+  document.getElementById('headerLoginBtn').style.display = 'none';
+  document.getElementById('headerUserWrap').style.display = 'flex';
+  document.getElementById('headerUserName').textContent = user.displayName||user.email?.split('@')[0]||'User';
+  if (user.photoURL) document.getElementById('headerUserAvatar').innerHTML = `<img src="${user.photoURL}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+  else document.getElementById('headerUserAvatar').textContent = (user.displayName||user.email||'U').charAt(0).toUpperCase();
+
+  // Load balance fast (non-blocking)
+  getUserProfile(user.uid).then(p => {
+    userBalance = p?.balance || 0;
+    // Update balance badge if already rendered
+    const badge = document.getElementById('balanceBadge');
+    if (badge) {
+      badge.textContent = `Rs.${userBalance.toLocaleString()}`;
+      const method = document.querySelector('.balance-method');
+      if (method) {
+        const insuf = document.getElementById('balanceInsuf');
+        pendingOrder = JSON.parse(localStorage.getItem('himali_pending_order')||'null');
+        if (pendingOrder && userBalance < pendingOrder.price) {
+          badge.classList.add('insufficient');
+          if (insuf) insuf.style.display = '';
+        }
+      }
+    }
+  });
+
+  document.getElementById('loginRequiredBanner').style.display = 'none';
+  document.getElementById('checkoutContent').style.display = '';
+  renderCheckout();
+});
+
+/* ── Select Payment ── */
+window.selectPayment = function(id) {
+  selPayment = id;
+  // Update selection styles
+  document.querySelectorAll('.pay-method').forEach(el =>
+    el.classList.toggle('selected', el.dataset.pid === id));
+
+  const pm = PM.find(p => p.id === id);
+  if (!pm) return;
+
+  const qrSec  = document.getElementById('qrSection');
+  const balSec = document.getElementById('balancePayInfo');
+  const proofCard = document.getElementById('proofCard');
+
+  // Balance method
+  if (id === 'balance') {
+    qrSec?.classList.remove('show');
+    balSec?.classList.add('show');
+    if (proofCard) proofCard.style.display = 'none';
+    return;
+  }
+
+  // QR methods
+  balSec?.classList.remove('show');
+  if (proofCard) proofCard.style.display = '';
+  if (qrSec) qrSec.classList.add('show');
+
+  // Update QR label
+  const lbl = document.getElementById('qrMethodName');
+  if (lbl) lbl.textContent = pm.name;
+
+  // Update amount
+  const amt = document.getElementById('qrAmount');
+  if (amt) amt.textContent = 'Rs.' + (pendingOrder?.price||0).toLocaleString();
+
+  // Update number badge
+  const numBadge = document.getElementById('qrNumber');
+  if (numBadge) {
+    if (!pm.number || pm.number === 'N/A') {
+      numBadge.textContent = pm.label + ': Not Available';
+      numBadge.style.opacity = '0.5';
+    } else {
+      numBadge.textContent = pm.label + ': ' + pm.number;
+      numBadge.style.opacity = '1';
+    }
+  }
+
+  // Replace QR image completely (prevents stale cache)
+  const wrap = document.getElementById('qrImgWrap');
+  if (wrap) {
+    wrap.innerHTML = `<img class="qr-img" src="${pm.qr}?t=${Date.now()}" alt="${pm.name} QR"
+      onerror="this.parentElement.innerHTML='<div style=\\'width:150px;height:150px;background:var(--bg4);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);font-size:12px;gap:8px\\'><span style=\\'font-size:28px\\'>📲</span>QR Coming Soon</div>'"
+    />`;
+  }
+};
+
+window.handleProofUpload = function(input) {
+  const file = input.files[0];
+  if (!file) return;
+  proofFile = file;
+  const area = document.getElementById('proofUploadArea');
+  if (area) area.classList.add('has-file');
+  const fn = document.getElementById('proofFilename');
+  if (fn) { fn.style.display='block'; fn.textContent='✅ '+file.name; }
+  const icon = document.querySelector('.proof-upload-icon');
+  const txt  = document.querySelector('.proof-upload-text');
+  if (icon) icon.textContent = '✅';
+  if (txt)  txt.textContent  = 'Screenshot uploaded!';
+  if (file.type.startsWith('image/')) {
+    const r = new FileReader();
+    r.onload = e => { const p=document.getElementById('proofPreview'); if(p){p.src=e.target.result;p.style.display='block';} };
+    r.readAsDataURL(file);
+  }
+};
+
+/* ── Render Checkout ── */
+function renderCheckout() {
+  pendingOrder = JSON.parse(localStorage.getItem('himali_pending_order')||'null');
+  if (!pendingOrder) {
+    document.getElementById('checkoutContent').innerHTML = `
+      <div style="text-align:center;padding:60px;color:var(--text3)">
+        <div style="font-size:40px;margin-bottom:12px">🛒</div>
+        <div style="font-weight:700;color:var(--text2);margin-bottom:10px">No pending order</div>
+        <a href="../index.html" class="btn btn-primary btn-sm">← Browse Products</a>
+      </div>`;
+    return;
+  }
+  const price = pendingOrder.price;
+  const acctRows = Object.entries(pendingOrder.accountData||{}).filter(([,v])=>v)
+    .map(([k,v])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border2)"><span style="color:var(--text3);text-transform:capitalize">${k.replace(/([A-Z])/g,' $1')}</span><span style="color:var(--text);font-weight:600">${v}</span></div>`).join('');
+
+  const payHTML = PM.map((p,i) => {
+    if (p.id === 'balance') {
+      const hasBal = userBalance >= price;
+      return `<div class="pay-method balance-method${i===0?' selected':''}" data-pid="${p.id}" onclick="selectPayment('${p.id}')">
+        <div class="pay-method-icon">${p.icon}</div>
+        <div style="flex:1"><div class="pay-method-name">${p.name}</div><div class="pay-method-sub">${p.sub}</div></div>
+        <div id="balanceBadge" class="balance-badge${!hasBal?' insufficient':''}">Rs.${userBalance.toLocaleString()}</div>
+      </div>
+      ${!hasBal ? `<div id="balanceInsuf" style="font-size:11px;color:var(--danger);padding:0 4px 8px;display:none">⚠️ Insufficient balance — top up via eSewa or contact admin</div>` : '<div id="balanceInsuf" style="display:none"></div>'}`;
+    }
+    return `<div class="pay-method${i===1?' selected':''}" data-pid="${p.id}" onclick="selectPayment('${p.id}')">
+      <div class="pay-method-icon">${p.icon}</div>
+      <div style="flex:1"><div class="pay-method-name">${p.name}</div><div class="pay-method-sub">${p.sub}</div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('checkoutContent').innerHTML = `
+    <!-- Order summary -->
+    <div class="order-summary-card">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Order Summary</div>
+      <div class="order-summary-row">
+        <img class="order-summary-img" src="${getImg(pendingOrder)}" onerror="this.src='../images/default.png'" alt=""/>
+        <div style="flex:1;min-width:0">
+          <div class="order-summary-name">${pendingOrder.productName}</div>
+          <div class="order-summary-variant">${pendingOrder.variantName}</div>
+        </div>
+        <div class="order-summary-price">Rs.${price.toLocaleString()}</div>
+      </div>
+      ${acctRows ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border2)">${acctRows}</div>` : ''}
+    </div>
+
+    <!-- Payment methods -->
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">💳 Payment Method</div>
+      <div class="payment-methods">${payHTML}</div>
+    </div>
+
+    <!-- Balance pay info -->
+    <div class="balance-pay-info" id="balancePayInfo">
+      <div style="font-size:14px;font-weight:700;color:var(--success);margin-bottom:8px">💰 Pay with Store Balance</div>
+      <div class="balance-pay-amount">Rs.${price.toLocaleString()}</div>
+      <div style="font-size:12px;color:rgba(34,197,94,0.6)">will be deducted from your balance</div>
+      <div style="margin-top:10px;padding:8px 12px;background:rgba(34,197,94,0.1);border-radius:8px;font-size:12px;color:var(--success)">
+        Balance after: <strong>Rs.${Math.max(0, userBalance - price).toLocaleString()}</strong>
+      </div>
+    </div>
+
+    <!-- QR section — only for eSewa/FonePay/Bank -->
+    <div class="qr-section show" id="qrSection">
+      <div class="qr-label">Scan QR to Pay via <span id="qrMethodName">eSewa</span></div>
+      <div class="qr-img-wrap" id="qrImgWrap">
+        <img class="qr-img" src="../images/qr-esewa-placeholder.png" alt="eSewa QR"/>
+      </div>
+      <div class="qr-amount" id="qrAmount">Rs.${price.toLocaleString()}</div>
+      <div class="qr-number-badge" id="qrNumber">eSewa No.: 9848303718</div>
+      <div class="qr-note">⚠️ Screenshot after payment, then upload below</div>
+    </div>
+
+    <!-- Proof upload — hidden for balance payment -->
+    <div class="card" id="proofCard" style="margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">📸 Upload Screenshot <span style="color:var(--danger)">*Required</span></div>
+      <div class="proof-upload-area" id="proofUploadArea">
+        <input type="file" accept="image/*" onchange="handleProofUpload(this)"/>
+        <div class="proof-upload-icon">📤</div>
+        <div class="proof-upload-text">Tap to upload payment screenshot</div>
+        <div class="proof-upload-sub">JPG, PNG, WEBP — max 10MB</div>
+        <img class="proof-preview" id="proofPreview" src="" alt=""/>
+        <div class="proof-filename" id="proofFilename"></div>
+      </div>
+    </div>
+
+    <!-- Confirm -->
+    <div class="confirm-section">
+      <div class="total-final">
+        <span class="label">Total</span>
+        <span class="amount">Rs.${price.toLocaleString()}</span>
+      </div>
+      <div class="info-note">ℹ️ Orders processed after proof verification (5–60 min). Balance orders are instant.</div>
+      <div class="warning-note">🔒 All purchases NON-REFUNDABLE. Verify account details above.</div>
+      <button class="btn-buy" id="confirmBtn" onclick="confirmOrder()">Confirm &amp; Place Order</button>
+    </div>`;
+
+  // Start with eSewa selected (index 1 since balance is 0)
+  selectPayment('esewa');
+}
+
+/* ── Confirm Order ── */
+window.confirmOrder = async function() {
+  if (!currentUser) { window.openAuthModal('login'); return; }
+  if (!pendingOrder) return;
+
+  const btn = document.getElementById('confirmBtn');
+
+  // Validate
+  if (selPayment === 'balance') {
+    const freshProfile = await getUserProfile(currentUser.uid);
+    const freshBalance = freshProfile?.balance || 0;
+    if (freshBalance < pendingOrder.price) {
+      showToast('Insufficient balance! Contact admin to top up.', 'error');
+      return;
+    }
+  } else {
+    if (!proofFile) { showToast('Please upload payment screenshot!', 'error'); return; }
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Placing order...'; }
+
+  // Safety timeout — 20s max (proof upload has own 15s timeout)
+  const safetyTimer = setTimeout(() => {
+    if (btn) { btn.disabled = false; btn.textContent = 'Try Again'; }
+    showToast('⏱ Timed out. Check Firestore rules in FIREBASE_SETUP.md then retry.', 'error');
+  }, 20000);
+
+  try {
+    const orderId = 'ORD-' + Date.now();
+
+    // Ensure user profile exists in Firestore (fixes "user not found" issue)
+    await syncUserToFirestore(currentUser, {});
+
+    // Upload proof to Supabase
+    let proofURL = '';
+    if (selPayment !== 'balance' && proofFile) {
+      // Show uploading status on button
+      if (btn) btn.textContent = 'Uploading proof...';
+      try {
+        const uploadTimeout = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Upload timed out after 20 seconds')), 20000)
+        );
+        proofURL = await Promise.race([
+          uploadPaymentProof(proofFile, orderId),
+          uploadTimeout
+        ]);
+        console.log('[Checkout] Proof uploaded:', proofURL);
+        if (btn) btn.textContent = 'Saving order...';
+      } catch(uploadErr) {
+        console.error('[Checkout] Proof upload error:', uploadErr.message);
+        // Show error to user — don't silently proceed with no proof
+        clearTimeout(safetyTimer);
+        showToast('📸 Proof upload failed: ' + uploadErr.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Try Again'; }
+        return; // Stop — don't place order without proof
+      }
+    }
+
+    // Deduct balance
+    if (selPayment === 'balance') {
+      const ok = await deductUserBalance(currentUser.uid, pendingOrder.price);
+      if (!ok) throw new Error('Balance deduction failed. Please try again.');
+    }
+
+    // Save order to Firestore
+    await createOrder({
+      orderId,
+      uid:             currentUser.uid,
+      userEmail:       currentUser.email || '',
+      userName:        currentUser.displayName || '',
+      productId:       pendingOrder.productId,
+      productName:     pendingOrder.productName,
+      variantId:       pendingOrder.variantId,
+      variantName:     pendingOrder.variantName,
+      price:           pendingOrder.price,
+      accountData:     pendingOrder.accountData || {},
+      paymentMethod:   selPayment,
+      paymentProofURL: proofURL,
+      status:          selPayment === 'balance' ? 'processing' : 'pending',
+      note:            selPayment === 'balance' ? 'Paid via store balance' : ''
+    });
+
+    clearTimeout(safetyTimer);
+    localStorage.removeItem('himali_pending_order');
+
+    // Show success
+    document.getElementById('successOrderId').textContent = orderId;
+    document.getElementById('successMsg').innerHTML = selPayment === 'balance'
+      ? `Paid with <strong>Store Balance</strong>. Your order is being processed!`
+      : `Paid via <strong>${selPayment.toUpperCase()}</strong>. We'll process within 5–60 min after verifying proof.`;
+
+    const acctEntries = Object.entries(pendingOrder.accountData||{}).filter(([,v])=>v);
+    const box = document.getElementById('successAccountData');
+    box.style.display = acctEntries.length ? 'block' : 'none';
+    box.innerHTML = acctEntries.map(([k,v])=>
+      `<div class="acct-detail-row"><span class="k">${k.replace(/([A-Z])/g,' $1')}</span><span class="v">${v}</span></div>`
+    ).join('');
+
+    document.getElementById('successOverlay').classList.add('show');
+
+  } catch(err) {
+    clearTimeout(safetyTimer);
+    console.error('Order failed:', err.code, err.message);
+
+    // User-friendly error messages
+    const errMsgs = {
+      'permission-denied':       '❌ Permission denied. Please sign out and sign in again.',
+      'unavailable':             '❌ Network issue. Check internet connection and retry.',
+      'not-found':               '❌ Database error. Please try again.',
+      'resource-exhausted':      '❌ Too many requests. Wait a moment and retry.',
+      'unauthenticated':         '❌ Session expired. Please sign in again.',
+    };
+    const msg = errMsgs[err.code] || ('❌ Error: ' + err.message);
+    showToast(msg, 'error');
+
+    if (btn) { btn.disabled = false; btn.textContent = 'Try Again'; }
+  }
+};
+</script>
+
+<script>
+let _logoTaps=0,_logoTimer=null;
+function handleLogoTap(e){
+  _logoTaps++;clearTimeout(_logoTimer);
+  _logoTimer=setTimeout(()=>{_logoTaps=0;},2000);
+  if(_logoTaps>=5){e.preventDefault();_logoTaps=0;window.location.href='admin.html';}
+}
+</script>
+</body>
+</html>

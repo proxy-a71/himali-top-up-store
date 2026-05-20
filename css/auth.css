@@ -1,0 +1,284 @@
+/* ============================================
+   AUTH MODAL CSS — Himali Top-Up Store
+   ============================================ */
+
+/* ── Overlay ──────────────────────────────────── */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(6px);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.auth-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Modal Card ───────────────────────────────── */
+.auth-modal {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 420px;
+  max-height: 92vh;
+  overflow-y: auto;
+  transform: scale(0.93) translateY(16px);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(249,115,22,0.12);
+}
+.auth-overlay.open .auth-modal {
+  transform: scale(1) translateY(0);
+}
+
+.auth-modal-header {
+  padding: 28px 28px 0;
+  text-align: center;
+}
+.auth-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 auto 12px;
+  display: block;
+  border: 2px solid var(--border);
+}
+.auth-modal-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.auth-modal-sub {
+  font-size: 13px;
+  color: var(--text3);
+  margin-bottom: 4px;
+}
+
+.auth-tabs {
+  display: flex;
+  margin: 18px 28px 0;
+  background: var(--bg4);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  color: var(--text3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.auth-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.auth-body { padding: 20px 28px 28px; }
+
+/* ── Google Button ────────────────────────────── */
+.btn-google {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: var(--transition);
+  margin-bottom: 16px;
+}
+.btn-google:hover { background: #f9fafb; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.btn-google svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* ── Divider ──────────────────────────────────── */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--text3);
+  font-size: 12px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border2);
+}
+
+/* ── Password Input Wrapper ───────────────────── */
+.pass-wrap {
+  position: relative;
+}
+.pass-wrap .form-input { padding-right: 44px; }
+.pass-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  transition: color 0.2s;
+}
+.pass-toggle:hover { color: var(--text); }
+.pass-toggle svg { width: 17px; height: 17px; display: block; }
+
+/* ── Auth Form Panel ──────────────────────────── */
+.auth-panel { display: none; }
+.auth-panel.active { display: block; }
+
+/* ── Error / Success banners ─────────────────── */
+.auth-error, .auth-success {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: none;
+}
+.auth-error {
+  background: var(--danger-bg);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: var(--danger);
+}
+.auth-success {
+  background: var(--success-bg);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: var(--success);
+}
+.auth-error.show, .auth-success.show { display: block; }
+
+/* ── Footer link ─────────────────────────────── */
+.auth-footer-link {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text3);
+}
+.auth-footer-link a {
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── Loader spinner ──────────────────────────── */
+.auth-spinner {
+  display: none;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto;
+}
+.auth-spinner.show { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── User Avatar in Header ─────────────────────── */
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.user-pill:hover { border-color: var(--border); }
+.user-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.user-name { font-size: 13px; font-weight: 600; color: var(--text2); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── User Dropdown ─────────────────────────────── */
+.user-dropdown-wrap { position: relative; }
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 200px;
+  z-index: 500;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: all 0.2s;
+  box-shadow: var(--shadow);
+}
+.user-dropdown.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.user-dropdown a, .user-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  transition: var(--transition);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.user-dropdown a:hover, .user-dropdown button:hover {
+  background: var(--bg4); color: var(--text);
+}
+.user-dropdown .logout-btn { color: var(--danger); }
+.user-dropdown .logout-btn:hover { background: var(--danger-bg); }
+.user-dropdown hr { border: none; border-top: 1px solid var(--border2); margin: 4px 0; }
+
+/* ── Protected overlay (shown when not logged in, on checkout) */
+.login-required-banner {
+  background: rgba(249,115,22,0.08);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+.login-required-banner h3 { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.login-required-banner p { font-size: 13px; color: var(--text2); margin-bottom: 16px; }
